@@ -275,9 +275,9 @@ CREATE TABLE operation_log (
 -- 演示账号密码：admin/admin123、keeper/keeper123、qc/qc123
 -- 密码以 PBKDF2-HMAC-SHA256 加盐哈希存储，不可逆
 INSERT INTO sys_user (username, password_hash, real_name, role, phone) VALUES
-('admin',  'pbkdf2$120000$52108676968e9a344dac657e879ea4b1$f4e57ecdc1dbecafb25c7c2e93a7992307bb1390e90bd9977d089e13bcd9f9c0', '系统管理员', 'admin',  '13800000001'),
-('keeper', 'pbkdf2$120000$b6c30ba5ca16d3ed6ad3017d7d864425$b073284eb6d38baded4991018191df3e1c6da0e1d0f55b3f525e5da2810d394f', '张仓管',     'keeper', '13800000002'),
-('qc',     'pbkdf2$120000$6980c8b72f1039731d91e08dad1d4bec$f51504a0d87a0d36cd2523a30d4e6599c1d6b9fe81aae1a4c39d3ae4240cb3e6', '李质检',     'qc',     '13800000003');
+('admin',  'pbkdf2$120000$86d440abb0293e5c64835e5ada317159$6613c2785187dcffd38b5ff75e73078a7212295276d7edae5111ef37b71ddac4', '系统管理员', 'admin',  '13800000001'),
+('keeper', 'pbkdf2$120000$6308d6d80cbe597323fc0cd2f46c55cf$b2f3221915ffe12825bfe6372100a89d5cf99e5e8ab14784f1d759bb3ef451ac', '张仓管',     'keeper', '13800000002'),
+('qc',     'pbkdf2$120000$bdc9b6d680e3c37bc446cef86c4898c8$d29fa13d9ce20527181cfd42083253de7f5a990fb8b6c28deb25e5640a3fecb5', '李质检',     'qc',     '13800000003');
 
 INSERT INTO warehouse_location (code, name, area, capacity) VALUES
 ('A-01-01', 'A区01排01位', 'A区', 500),
