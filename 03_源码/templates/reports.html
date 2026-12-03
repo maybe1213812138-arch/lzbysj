@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card">
+  <h2>统计报表 · 收发存汇总 / 库位分布 / 周转率</h2>
+  <form class="form-row" method="get" action="{{ url_for('reports.index') }}">
+    <label>区间起 <input type="date" name="start" value="{{ start }}"></label>
+    <label>区间止 <input type="date" name="end" value="{{ end }}"></label>
+    <button class="btn" type="submit">查询</button>
+    <a class="btn btn-gray"
+       href="{{ url_for('reports.export_csv', start=start, end=end) }}">导出 CSV</a>
+    <span style="color:#718096;font-size:12px">
+      口径：入库/出库按单据审核时间统计；期末为实时库存；期初 = 期末 − 入库 + 出库
+    </span>
+  </form>
+</div>
+
+<div class="card">
+  <div class="form-row" style="gap:28px;font-size:13px">
+    <div>在管物料 <b style="font-size:18px;color:#2c5282">{{ totals.materials }}</b> 种</div>
+    <div>库存总量 <b style="font-size:18px;color:#2c5282">{{ '%.2f'|format(totals.stock_qty) }}</b></div>
+    <div>区间入库 <b style="font-size:18px;color:#2f855a">{{ '%.2f'|format(totals.in_qty) }}</b></div>
+    <div>区间出库 <b style="font-size:18px;color:#c05621">{{ '%.2f'|format(totals.out_qty) }}</b></div>
+    <div>低于安全库存 <b style="font-size:18px;color:#c53030">{{ totals.warnings }}</b> 种</div>
+    <div>平均周转率
+      <b style="font-size:18px;color:#2c5282">
+        {% if totals.avg_turnover is none %}—{% else %}{{ totals.avg_turnover }}{% endif %}
+      </b>
+    </div>
+    <div>库位数 <b style="font-size:18px;color:#2c5282">{{ totals.locations }}</b></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>一、收发存汇总（按物料）</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>物料编码</th><th>物料名称</th><th>单位</th>
+        <th>期初结存</th><th>区间入库</th><th>区间出库</th><th>期末结存</th>
+        <th>安全库存</th><th>周转率</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in stock %}
+      <tr class="{{ 'warn-row' if r.is_warning else '' }}">
+        <td>{{ r.code }}</td>
+        <td>{{ r.name }}</td>
+        <td>{{ r.unit }}</td>
+        <td>{{ '%.2f'|format(r.begin_qty) }}</td>
+        <td>{{ '%.2f'|format(r.in_qty or 0) }}</td>
+        <td>{{ '%.2f'|format(r.out_qty or 0) }}</td>
+        <td>{{ '%.2f'|format(r.end_qty or 0) }}</td>
+        <td>{{ '%.0f'|format(r.safety_stock or 0) }}</td>
+        <td>{% if r.turnover is none %}—{% else %}{{ r.turnover }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>二、库位分布</h2>
+  <table>
+    <thead>
+      <tr><th>库位编码</th><th>库位名称</th><th>区域</th><th>结存量</th>
+          <th>物料种类</th><th>容量</th><th>占用率</th></tr>
+    </thead>
+    <tbody>
+      {% for l in locs %}
+      <tr>
+        <td>{{ l.code }}</td>
+        <td>{{ l.name }}</td>
+        <td>{{ l.area }}</td>
+        <td>{{ '%.2f'|format(l.qty or 0) }}</td>
+        <td>{{ l.kinds }}</td>
+        <td>{{ '%.0f'|format(l.capacity or 0) }}</td>
+        <td>{% if l.usage is none %}—{% else %}{{ l.usage }}%{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>三、库存周转率（出库量 ÷ 平均库存，降序）</h2>
+  <table>
+    <thead>
+      <tr><th>物料编码</th><th>物料名称</th><th>区间出库</th>
+          <th>期初结存</th><th>期末结存</th><th>平均库存</th><th>周转率</th></tr>
+    </thead>
+    <tbody>
+      {% for r in turnover_rows %}
+      <tr>
+        <td>{{ r.code }}</td>
+        <td>{{ r.name }}</td>
+        <td>{{ '%.2f'|format(r.out_qty or 0) }}</td>
+        <td>{{ '%.2f'|format(r.begin_qty) }}</td>
+        <td>{{ '%.2f'|format(r.end_qty or 0) }}</td>
+        <td>{{ '%.2f'|format(r.avg_qty) }}</td>
+        <td>{{ r.turnover }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}

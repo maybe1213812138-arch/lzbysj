@@ -22,12 +22,14 @@ def create_app():
     from blueprints.inbound_bp import bp as inbound_bp
     from blueprints.outbound_bp import bp as outbound_bp
     from blueprints.inventory_bp import bp as inventory_bp
+    from blueprints.reports_bp import bp as reports_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(material_bp)
     app.register_blueprint(inbound_bp)
     app.register_blueprint(outbound_bp)
     app.register_blueprint(inventory_bp)
+    app.register_blueprint(reports_bp)
 
     return app
 
