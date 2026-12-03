@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card">
+  <h2>物料查询</h2>
+  <form method="get" action="{{ url_for('material.list_material') }}" class="form-row">
+    <input type="text" name="kw" value="{{ kw }}" placeholder="物料编码 / 名称">
+    <select name="category">
+      <option value="">全部类别</option>
+      <option value="yarn" {% if category=='yarn' %}selected{% endif %}>纱线</option>
+      <option value="fabric" {% if category=='fabric' %}selected{% endif %}>坯布</option>
+      <option value="finished" {% if category=='finished' %}selected{% endif %}>成品布</option>
+    </select>
+    <button type="submit" class="btn">查询</button>
+    <a href="{{ url_for('material.list_material') }}" class="btn btn-gray">重置</a>
+  </form>
+</div>
+
+{% if session.get('role') in ['admin', 'keeper'] %}
+<div class="card">
+  <h2>新增物料</h2>
+  <form method="post" action="{{ url_for('material.create_material') }}" class="form-row">
+    <input type="text" name="code" placeholder="物料编码，如 YL-003" required>
+    <input type="text" name="name" placeholder="物料名称" required>
+    <select name="category">
+      <option value="yarn">纱线</option>
+      <option value="fabric">坯布</option>
+      <option value="finished">成品布</option>
+    </select>
+    <input type="text" name="spec" placeholder="规格">
+    <input type="text" name="unit" placeholder="单位" value="kg" style="width:80px;">
+    <input type="number" step="0.01" name="safety_stock" placeholder="安全库存" style="width:110px;">
+    <button type="submit" class="btn">保存</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>物料列表（共 {{ rows|length }} 条）</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:70px;">ID</th>
+        <th>物料编码</th>
+        <th>名称</th>
+        <th style="width:80px;">类别</th>
+        <th>规格</th>
+        <th style="width:60px;">单位</th>
+        <th style="width:100px;">安全库存</th>
+        <th style="width:60px;">状态</th>
+        <th style="width:90px;">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.id }}</td>
+        <td>{{ r.code }}</td>
+        <td>{{ r.name }}</td>
+        <td>
+          {% if r.category == 'yarn' %}纱线
+          {% elif r.category == 'fabric' %}坯布
+          {% else %}成品布{% endif %}
+        </td>
+        <td>{{ r.spec or '-' }}</td>
+        <td>{{ r.unit }}</td>
+        <td>{{ r.safety_stock }}</td>
+        <td>
+          {% if r.status == 1 %}
+            <span class="badge badge-ok">启用</span>
+          {% else %}
+            <span class="badge badge-no">停用</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if session.get('role') in ['admin', 'keeper'] %}
+          <form method="post" action="{{ url_for('material.toggle_material', mid=r.id) }}" style="margin:0;">
+            <button type="submit" class="btn btn-sm btn-gray">
+              {{ '停用' if r.status == 1 else '启用' }}
+            </button>
+          </form>
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9" style="text-align:center;color:#888;">暂无数据，请先新增物料</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}

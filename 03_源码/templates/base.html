@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>纺织企业仓储管理系统</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Microsoft YaHei", Arial, sans-serif; background:#f4f6f9; color:#333; }
+  .topbar { background:#1f3a5f; color:#fff; padding:12px 24px; display:flex; justify-content:space-between; align-items:center; }
+  .topbar .brand { font-size:16px; font-weight:bold; letter-spacing:1px; }
+  .topbar .user { font-size:13px; }
+  .nav { background:#2c5282; padding:0 24px; display:flex; gap:2px; }
+  .nav a { color:#dbeafe; text-decoration:none; padding:10px 16px; font-size:14px; display:inline-block; }
+  .nav a:hover { background:#2a4a72; color:#fff; }
+  .wrap { padding:20px 24px; }
+  .card { background:#fff; border-radius:6px; padding:18px 20px; margin-bottom:18px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  h2 { font-size:16px; margin:0 0 14px; padding-left:8px; border-left:3px solid #2c5282; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { border:1px solid #e2e8f0; padding:8px 10px; text-align:left; }
+  th { background:#edf2f7; font-weight:600; }
+  .warn-row { background:#fff5f5; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:12px; }
+  .badge-draft { background:#fff3cd; color:#856404; }
+  .badge-ok { background:#d4edda; color:#155724; }
+  .badge-no { background:#f8d7da; color:#721c24; }
+  .btn { display:inline-block; padding:6px 14px; background:#2c5282; color:#fff; border:0; border-radius:4px; font-size:13px; cursor:pointer; text-decoration:none; }
+  .btn-sm { padding:4px 10px; font-size:12px; }
+  .btn-gray { background:#718096; }
+  .flash { padding:10px 14px; border-radius:4px; margin-bottom:12px; font-size:13px; }
+  .flash.success { background:#d4edda; color:#155724; }
+  .flash.danger { background:#f8d7da; color:#721c24; }
+  .flash.warning { background:#fff3cd; color:#856404; }
+  .flash.info { background:#d1ecf1; color:#0c5460; }
+  input, select { padding:6px 8px; border:1px solid #cbd5e0; border-radius:4px; font-size:13px; }
+  .form-row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">纺织企业仓储管理系统</div>
+  <div class="user">
+    {% if session.get('real_name') %}
+      {{ session.get('real_name') }}（
+      {% if session.get('role')=='admin' %}管理员{% elif session.get('role')=='keeper' %}仓管员{% else %}质检员{% endif %}）
+      &nbsp;|&nbsp;<a href="{{ url_for('auth.logout') }}" style="color:#bee3f8">退出</a>
+    {% endif %}
+  </div>
+</div>
+<div class="nav">
+  {% if session.get('user_id') %}
+    <a href="{{ url_for('material.list_material') }}">物料管理</a>
+    <a href="{{ url_for('inbound.list_inbound') }}">入库管理</a>
+    <a href="{{ url_for('outbound.list_outbound') }}">出库管理</a>
+    <a href="{{ url_for('inventory.list_inventory') }}">库存查询</a>
+    <a href="{{ url_for('inventory.trace') }}">批次追溯</a>
+  {% endif %}
+</div>
+<div class="wrap">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="flash {{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</div>
+</body>
+</html>

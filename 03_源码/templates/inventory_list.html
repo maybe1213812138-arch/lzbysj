@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card">
+  <h2>安全库存预警（共 {{ warnings|length }} 项）</h2>
+  {% if warnings %}
+  <table>
+    <thead>
+      <tr>
+        <th>物料编码</th><th>物料名称</th><th>单位</th>
+        <th>安全库存</th><th>当前总量</th><th>缺口</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for w in warnings %}
+      <tr class="warn-row">
+        <td>{{ w.code }}</td>
+        <td>{{ w.name }}</td>
+        <td>{{ w.unit }}</td>
+        <td>{{ w.safety_stock }}</td>
+        <td><strong style="color:#c53030;">{{ w.total_qty }}</strong></td>
+        <td style="color:#c53030;">{{ w.safety_stock - w.total_qty }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color:#2f855a;font-size:13px;">所有物料库存均高于安全库存，暂无预警。</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>按物料汇总</h2>
+  <table>
+    <thead>
+      <tr><th>物料编码</th><th>名称</th><th>单位</th><th>安全库存</th><th>库存总量</th><th>状态</th></tr>
+    </thead>
+    <tbody>
+      {% for s in summary %}
+      <tr class="{{ 'warn-row' if s.is_warning == 1 else '' }}">
+        <td>{{ s.code }}</td>
+        <td>{{ s.name }}</td>
+        <td>{{ s.unit }}</td>
+        <td>{{ s.safety_stock }}</td>
+        <td>{{ s.total_qty }}</td>
+        <td>
+          {% if s.is_warning == 1 %}
+            <span class="badge badge-no">低于安全库存</span>
+          {% else %}
+            <span class="badge badge-ok">正常</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>库存明细（物料 + 库位 + 批次）</h2>
+  <form method="get" action="{{ url_for('inventory.list_inventory') }}" class="form-row" style="margin-bottom:14px;">
+    <input type="text" name="kw" value="{{ kw }}" placeholder="物料编码 / 名称">
+    <button type="submit" class="btn">查询</button>
+    <a href="{{ url_for('inventory.list_inventory') }}" class="btn btn-gray">重置</a>
+  </form>
+  <table>
+    <thead>
+      <tr>
+        <th>物料编码</th><th>物料名称</th><th>库位</th><th>区域</th>
+        <th>批次号</th><th>质检状态</th><th>现存量</th><th>更新时间</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.code }}</td>
+        <td>{{ r.name }}</td>
+        <td>{{ r.loc_code }}</td>
+        <td>{{ r.area or '-' }}</td>
+        <td>{{ r.batch_no or '-' }}</td>
+        <td>
+          {% if r.qc_status == 'qualified' %}
+            <span class="badge badge-ok">合格</span>
+          {% elif r.qc_status == 'unqualified' %}
+            <span class="badge badge-no">不合格</span>
+          {% elif r.qc_status == 'pending' %}
+            <span class="badge badge-draft">待检</span>
+          {% else %}-{% endif %}
+        </td>
+        <td>{{ r.qty }}</td>
+        <td>{{ r.updated_at }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" style="text-align:center;color:#888;">暂无库存记录</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}

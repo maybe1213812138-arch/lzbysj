@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card">
+  <h2>批次追溯查询</h2>
+  <form method="get" action="{{ url_for('inventory.trace') }}" class="form-row">
+    <input type="text" name="batch_no" value="{{ batch_no }}" placeholder="输入批次号，如 20261124-A01" style="min-width:240px;">
+    <button type="submit" class="btn">追溯</button>
+  </form>
+</div>
+
+{% if batch_no %}
+  {% if batch_info %}
+  <div class="card">
+    <h2>批次基本信息</h2>
+    <table>
+      <tr><th style="width:120px;">批次号</th><td>{{ batch_info.batch_no }}</td></tr>
+      <tr><th>物料</th><td>{{ batch_info.name }}</td></tr>
+      <tr><th>供应商</th><td>{{ batch_info.supplier or '-' }}</td></tr>
+      <tr><th>入库日期</th><td>{{ batch_info.in_date }}</td></tr>
+      <tr>
+        <th>质检状态</th>
+        <td>
+          {% if batch_info.qc_status == 'qualified' %}合格
+          {% elif batch_info.qc_status == 'unqualified' %}不合格
+          {% else %}待检{% endif %}
+          {% if batch_info.qc_time %}（{{ batch_info.qc_time }}）{% endif %}
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>反向追溯：这批料从哪来</h2>
+    <table>
+      <thead><tr><th>入库单号</th><th>类型</th><th>供应商</th><th>审核时间</th><th>数量</th></tr></thead>
+      <tbody>
+        {% for r in from_rows %}
+        <tr><td>{{ r.order_no }}</td><td>{{ r.type }}</td><td>{{ r.supplier or '-' }}</td><td>{{ r.approve_time }}</td><td>{{ r.qty }}</td></tr>
+        {% else %}
+        <tr><td colspan="5" style="text-align:center;color:#888;">未找到入库记录</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>正向追溯：这批料去哪了</h2>
+    <table>
+      <thead><tr><th>出库单号</th><th>类型</th><th>领用人/客户</th><th>审核时间</th><th>数量</th></tr></thead>
+      <tbody>
+        {% for r in to_rows %}
+        <tr><td>{{ r.order_no }}</td><td>{{ r.type }}</td><td>{{ r.receiver or '-' }}</td><td>{{ r.approve_time }}</td><td>{{ r.qty }}</td></tr>
+        {% else %}
+        <tr><td colspan="5" style="text-align:center;color:#888;">暂无出库记录（该批次可能仍在库）</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card">
+    <p style="color:#c53030;font-size:13px;">未查询到批次号 {{ batch_no }}，请确认是否已完成入库审核。</p>
+  </div>
+  {% endif %}
+{% endif %}
+
+{% endblock %}
