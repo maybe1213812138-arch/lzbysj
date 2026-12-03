@@ -20,6 +20,9 @@ from auth import login_required, role_required
 
 bp = Blueprint("outbound", __name__, url_prefix="/outbound")
 
+# 任务书第 5 条校验规则：单笔数量上限 10000（与入库共用同一口径）
+MAX_ITEM_QTY = 10000.0
+
 
 class OutboundCheckError(Exception):
     """出库前的业务校验失败（批次未质检合格 / 库存不足）。
@@ -194,6 +197,16 @@ def approve_outbound(order_id: int):
 
     try:
         for it in items:
+            # 0) 数量本身先校验：负数会被 qty - (-x) 变成"反向加库存"，
+            #    超过 1 万则违反任务书的单笔数量上限，两者都必须在扣减前拦下
+            qty = float(it["qty"])
+            if qty <= 0:
+                raise OutboundCheckError(f"出库数量必须大于 0，当前为 {qty:g}")
+            if qty > MAX_ITEM_QTY:
+                raise OutboundCheckError(
+                    f"单笔出库数量不得超过 {MAX_ITEM_QTY:g}，当前为 {qty:g}"
+                )
+
             # 1) 批次质量校验：质检未完成或不合格，禁止出库
             if it["batch_id"]:
                 b = db.query_one(
