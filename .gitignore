@@ -8,6 +8,7 @@ venv/
 # 本地密钥与日志
 config_local.py
 *.log
+*.err
 
 # 文档与提交包不进代码仓库
 *.docx
