@@ -3,8 +3,10 @@
 
 规模：物料 50 种、出入库流水 200 条、独立测试记录 30 条。
 用法：
-    python scripts/seed_data.py          # 清空业务数据后重新生成
-    python scripts/seed_data.py --keep   # 保留原有数据，追加生成
+    python scripts/seed_data.py                      # 清空业务数据后重新生成
+    python scripts/seed_data.py --keep               # 保留原有数据，追加生成
+    python scripts/seed_data.py --materials 500 --flows 5000 --no-cases
+                                                     # 压测用大数据集
 
 数据口径：
 - 物料命名遵循「品类—规格—颜色」层级，库位编码为 WH01-A01-01 三段式；
@@ -13,6 +15,7 @@
 - 单据全部置为 approved，审核时间连续，便于按时间范围查询。
 """
 
+import argparse
 import os
 import random
 import sys
@@ -55,35 +58,41 @@ RECEIVERS = ["织造一车间", "织造二车间", "染整车间", "成品库", 
 KEEPERS = ["张仓管", "王仓管", "李仓管"]
 
 
-def build_materials():
-    """50 种物料，按品类—规格—颜色铺开，不足 50 时循环补规格变体。"""
+def build_materials(n=50):
+    """按品类—规格—颜色铺开 n 种物料，铺满一轮后追加轮次后缀保证名称可区分。"""
+    combos = [
+        (cat, cfg, spec, color)
+        for cat, cfg in CATEGORIES.items()
+        for spec in cfg["specs"]
+        for color in cfg["colors"]
+    ]
     rows = []
     seq = 0
-    while len(rows) < 50:
-        for cat, cfg in CATEGORIES.items():
-            for spec in cfg["specs"]:
-                for color in cfg["colors"]:
-                    if len(rows) >= 50:
-                        break
-                    seq += 1
-                    code = f"{cfg['prefix']}{seq:03d}"
-                    name = f"{cat}·{spec}·{color}"
-                    lo, hi = cfg["safety"]
-                    rows.append({
-                        "code": code,
-                        "name": name,
-                        "category": cat,
-                        "spec": f"{spec} {color}",
-                        "unit": cfg["unit"],
-                        "safety_stock": round(RNG.uniform(lo, hi), 2),
-                    })
+    rnd = 0
+    while len(rows) < n:
+        for cat, cfg, spec, color in combos:
+            if len(rows) >= n:
+                break
+            seq += 1
+            code = f"{cfg['prefix']}{seq:03d}"
+            name = f"{cat}·{spec}·{color}" if rnd == 0 else f"{cat}·{spec}·{color}·{rnd + 1}"
+            lo, hi = cfg["safety"]
+            rows.append({
+                "code": code,
+                "name": name,
+                "category": cat,
+                "spec": f"{spec} {color}",
+                "unit": cfg["unit"],
+                "safety_stock": round(RNG.uniform(lo, hi), 2),
+            })
+        rnd += 1
     return rows
 
 
-def build_locations():
-    """12 个库位，三段式 WH01-A01-01。"""
+def build_locations(areas=("A", "B", "C")):
+    """每区 4 个货架，库位编码三段式 WH01-A01-01。"""
     out = []
-    for area_idx, area in enumerate(["A", "B", "C"]):
+    for area in areas:
         for shelf in range(1, 5):
             out.append({
                 "code": f"WH01-{area}{shelf:02d}-01",
@@ -95,7 +104,19 @@ def build_locations():
 
 
 def main():
-    keep = "--keep" in sys.argv
+    ap = argparse.ArgumentParser(description="生成纺织仓储系统模拟数据")
+    ap.add_argument("--materials", type=int, default=50, help="物料种类数")
+    ap.add_argument("--flows", type=int, default=200, help="出入库流水总条数")
+    ap.add_argument("--keep", action="store_true", help="保留原有数据，追加生成")
+    ap.add_argument("--no-cases", action="store_true", help="不重写测试记录 CSV")
+    args = ap.parse_args()
+
+    n_mat = args.materials
+    in_items = (args.flows // 2) // 2 * 2          # 保证偶数，便于每单 2 条明细
+    out_items = in_items
+    areas = ("A", "B", "C") if n_mat <= 50 else tuple("ABCDEF")
+
+    keep = args.keep
     conn = pymysql.connect(
         host=Config.MYSQL_HOST, port=Config.MYSQL_PORT, user=Config.MYSQL_USER,
         password=Config.MYSQL_PASSWORD, database=Config.MYSQL_DB,
@@ -112,7 +133,7 @@ def main():
             cur.execute(f"ALTER TABLE {t} AUTO_INCREMENT = 1")
 
     # ---------- 物料与库位 ----------
-    materials = build_materials()
+    materials = build_materials(n_mat)
     for m in materials:
         cur.execute(
             "INSERT INTO material (code, name, category, spec, unit, safety_stock) "
@@ -121,7 +142,7 @@ def main():
         )
         m["id"] = cur.lastrowid
 
-    locations = build_locations()
+    locations = build_locations(areas)
     for lo in locations:
         cur.execute(
             "INSERT INTO warehouse_location (code, name, area, capacity) VALUES (%s,%s,%s,%s)",
@@ -156,11 +177,12 @@ def main():
         key = (mid, lid, bid)
         stock[key] = round(stock.get(key, 0) + qty, 3)
 
-    # ---------- 入库单：60 单，120 条明细 ----------
+    # ---------- 入库单：每单 2 条明细 ----------
     in_item_total = 0
     in_orders = []
-    for i in range(60):
-        day = TODAY - timedelta(days=100 - i)
+    in_orders_n = max(1, in_items // 2)
+    for i in range(in_orders_n):
+        day = TODAY - timedelta(days=max(0, 120 - i * 120 // in_orders_n))
         order_no = f"RK{day:%Y%m%d}{i + 1:03d}"
         cur.execute(
             "INSERT INTO inbound_order (order_no, type, supplier, status, keeper_id, approver_id, approve_time, created_at) "
@@ -208,9 +230,9 @@ def main():
         for (mid, lid, bid), v in rows:
             take(mid, lid, bid, v * ratio)
 
-    # 其余出库：均匀消耗，保证总量到 80 条
+    # 其余出库：均匀消耗，保证总量到 out_items 条
     guard = 0
-    while len(plan) < 80 and guard < 2000:
+    while len(plan) < out_items and guard < max(2000, out_items * 20):
         guard += 1
         keys = [k for k, v in stock.items() if v > 60]
         if not keys:
@@ -223,7 +245,7 @@ def main():
     out_item_total = 0
     for i in range(0, len(plan), 2):
         chunk = plan[i:i + 2]
-        day = TODAY - timedelta(days=55 - i // 2)
+        day = TODAY - timedelta(days=max(0, 60 - i * 60 // max(1, len(plan))))
         order_no = f"CK{day:%Y%m%d}{i // 2 + 1:03d}"
         cur.execute(
             "INSERT INTO outbound_order (order_no, type, receiver, status, keeper_id, approver_id, approve_time, created_at) "
@@ -303,7 +325,7 @@ def main():
     print(f"库存与流水净和不一致的记录：{mismatch} 条")
     print(f"低于安全库存的物料：{warn_cnt} 种")
 
-    write_test_cases(cur, materials)
+    write_test_cases(cur, materials) if not args.no_cases else None
     conn.close()
 
 
