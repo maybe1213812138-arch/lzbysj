@@ -14,6 +14,15 @@ from auth import login_required, role_required
 
 bp = Blueprint("inbound", __name__, url_prefix="/inbound")
 
+# 与出库共用同一口径：单笔数量上限 10000
+MAX_ITEM_QTY = 10000.0
+
+
+class InboundCheckError(Exception):
+    """入库前的业务校验失败（数量非法 / 缺批次号等），与数据库报错区分提示。"""
+
+
+
 
 def _gen_order_no(prefix: str) -> str:
     """生成单据号：前缀 + 年月日时分秒，够用且不易重复。"""
@@ -151,6 +160,15 @@ def approve_inbound(order_id: int):
 
     try:
         for it in items:
+            # 0) 数量校验：负数入库会把库存"倒扣"，超过 1 万违反任务书上限
+            qty = float(it["qty"])
+            if qty <= 0:
+                raise InboundCheckError(f"入库数量必须大于 0，当前为 {qty:g}")
+            if qty > MAX_ITEM_QTY:
+                raise InboundCheckError(
+                    f"单笔入库数量不得超过 {MAX_ITEM_QTY:g}，当前为 {qty:g}"
+                )
+
             batch_id = None
 
             # 1) 批次处理：按批次管理的物料必须有批次号
@@ -201,6 +219,10 @@ def approve_inbound(order_id: int):
         )
 
         db.commit()
+    except InboundCheckError as e:
+        db.rollback()
+        flash(f"审核未通过，已回滚：{e}", "warning")
+        return redirect(url_for("inbound.list_inbound"))
     except Exception as e:
         db.rollback()
         flash(f"审核失败，已回滚：{e}", "danger")
