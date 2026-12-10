@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card">
+  <h2>出入库流水查询</h2>
+  <form method="get" action="{{ url_for('inventory.flows') }}" class="form-row">
+    <select name="flow_type">
+      <option value="">全部出入库</option>
+      <option value="inbound" {% if flow_type == 'inbound' %}selected{% endif %}>入库</option>
+      <option value="outbound" {% if flow_type == 'outbound' %}selected{% endif %}>出库</option>
+    </select>
+    <select name="doc_type">
+      <option value="">全部业务类型</option>
+      {% for value, label in doc_types.items() %}
+      <option value="{{ value }}" {% if doc_type == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn">查询</button>
+    <a href="{{ url_for('inventory.flows') }}" class="btn btn-gray">重置</a>
+    <a href="{{ url_for('inventory.list_inventory') }}" class="btn btn-gray">返回库存</a>
+  </form>
+  <p style="color:#718096;font-size:12px">仅显示已审核单据，按审核时间倒序排列。</p>
+  <table>
+    <thead>
+      <tr><th>方向</th><th>单据号</th><th>业务类型</th><th>审核时间</th><th>物料</th><th>库位</th><th>批次</th><th>数量</th><th>往来对象</th></tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ '入库' if r.flow_kind == 'inbound' else '出库' }}</td>
+        <td>{{ r.order_no }}</td>
+        <td>{{ doc_types.get(r.doc_type, r.doc_type) }}</td>
+        <td>{{ r.flow_time }}</td>
+        <td>{{ r.code }}·{{ r.name }}</td>
+        <td>{{ r.loc_code }}</td>
+        <td>{{ r.batch_no or '-' }}</td>
+        <td>{{ r.qty }}</td>
+        <td>{{ r.counterparty or '-' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9" style="text-align:center;color:#888;">暂无符合条件的流水</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}

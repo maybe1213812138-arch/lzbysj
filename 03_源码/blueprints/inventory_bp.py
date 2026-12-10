@@ -67,6 +67,67 @@ def list_inventory():
     )
 
 
+DOC_TYPES = {
+    "purchase": "采购入库", "return": "退料入库", "adjust": "盘盈入库",
+    "sale": "销售出库", "issue": "领料出库", "loss": "报损出库",
+}
+
+
+@bp.route("/flows")
+@login_required
+def flows():
+    """出入库流水组合筛选；只展示已审核且真正改变库存的单据。"""
+    flow_type = (request.args.get("flow_type") or "").strip()
+    doc_type = (request.args.get("doc_type") or "").strip()
+    if flow_type not in {"", "inbound", "outbound"}:
+        flow_type = ""
+    if doc_type not in DOC_TYPES:
+        doc_type = ""
+
+    queries = []
+    args = []
+    if flow_type != "outbound":
+        sql = (
+            "SELECT 'inbound' AS flow_kind, o.order_no, o.type AS doc_type, "
+            "o.approve_time AS flow_time, m.code, m.name, l.code AS loc_code, "
+            "i.batch_no, b.qc_status, i.qty, o.supplier AS counterparty "
+            "FROM inbound_item i "
+            "JOIN inbound_order o ON o.id = i.order_id AND o.status = 'approved' "
+            "JOIN material m ON m.id = i.material_id "
+            "JOIN warehouse_location l ON l.id = i.location_id "
+            "LEFT JOIN batch b ON b.material_id = i.material_id AND b.batch_no = i.batch_no"
+        )
+        if doc_type:
+            sql += " WHERE o.type = %s"
+            args.append(doc_type)
+        queries.append(sql)
+    if flow_type != "inbound":
+        sql = (
+            "SELECT 'outbound' AS flow_kind, o.order_no, o.type AS doc_type, "
+            "o.approve_time AS flow_time, m.code, m.name, l.code AS loc_code, "
+            "b.batch_no, b.qc_status, i.qty, o.receiver AS counterparty "
+            "FROM outbound_item i "
+            "JOIN outbound_order o ON o.id = i.order_id AND o.status = 'approved' "
+            "JOIN material m ON m.id = i.material_id "
+            "JOIN warehouse_location l ON l.id = i.location_id "
+            "LEFT JOIN batch b ON b.id = i.batch_id"
+        )
+        if doc_type:
+            sql += " WHERE o.type = %s"
+            args.append(doc_type)
+        queries.append(sql)
+
+    union_sql = " UNION ALL ".join(f"({query})" for query in queries)
+    rows = db.query_all(
+        f"SELECT * FROM ({union_sql}) flow ORDER BY flow_time DESC, order_no DESC",
+        tuple(args),
+    )
+    return render_template(
+        "inventory_flows.html", rows=rows, flow_type=flow_type,
+        doc_type=doc_type, doc_types=DOC_TYPES,
+    )
+
+
 @bp.route("/trace")
 @login_required
 def trace():
