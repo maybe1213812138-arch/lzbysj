@@ -140,19 +140,22 @@ def trace():
 
     if batch_no:
         batch_info = db.query_one(
-            "SELECT b.id, b.batch_no, m.name, b.supplier, b.in_date, b.qc_status, b.qc_time "
+            "SELECT b.id, b.material_id, b.batch_no, m.code AS material_code, m.name, "
+            "b.supplier, b.in_date, b.qc_status, b.qc_time "
             "FROM batch b JOIN material m ON m.id = b.material_id "
             "WHERE b.batch_no = %s",
             (batch_no,),
         )
         if batch_info:
             # 来源：入库明细 → 入库单
+            # 批次号只在同一物料内唯一，必须再按 material_id 收窄，
+            # 否则另一物料用了同号批次时会把对方的入库单串进来。
             from_rows = db.query_all(
                 "SELECT o.order_no, o.type, o.supplier, o.approve_time, i.qty "
                 "FROM inbound_item i "
                 "JOIN inbound_order o ON o.id = i.order_id AND o.status = 'approved' "
-                "WHERE i.batch_no = %s",
-                (batch_no,),
+                "WHERE i.batch_no = %s AND i.material_id = %s",
+                (batch_no, batch_info["material_id"]),
             )
             # 去向：出库明细 → 出库单
             to_rows = db.query_all(
