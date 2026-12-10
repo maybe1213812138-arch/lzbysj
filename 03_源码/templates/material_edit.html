@@ -8,7 +8,8 @@
       <input type="text" name="code" value="{{ row.code }}" required maxlength="30">
     </label>
     <label>物料名称
-      <input type="text" name="name" value="{{ row.name }}" required maxlength="100">
+      <input type="text" name="name" value="{{ row.name }}" required maxlength="100"
+             pattern="{{ name_pattern }}" title="{{ name_hint }}">
     </label>
     <label>类别
       <select name="category">

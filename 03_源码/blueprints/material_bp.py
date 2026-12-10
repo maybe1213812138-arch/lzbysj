@@ -4,13 +4,19 @@
 （库位 warehouse_location）按同一模式复制即可。
 """
 
-from flask import Blueprint, render_template, request, redirect, url_for, session, flash
+from flask import Blueprint, current_app, render_template, request, redirect, url_for, session, flash
 from decimal import Decimal, InvalidOperation
+import re
 
 import db
 from auth import login_required, role_required
 
 bp = Blueprint("material", __name__, url_prefix="/material")
+
+
+def validate_material_name(name, pattern):
+    """按可配置正则校验“品类·规格·颜色”等物料命名规范。"""
+    return bool(name and len(name) <= 100 and re.fullmatch(pattern, name))
 
 
 @bp.route("/")
@@ -35,7 +41,9 @@ def list_material():
 
     rows = db.query_all(sql, tuple(args))
     return render_template(
-        "material_list.html", rows=rows, kw=keyword, category=category
+        "material_list.html", rows=rows, kw=keyword, category=category,
+        name_pattern=current_app.config["MATERIAL_NAME_PATTERN"],
+        name_hint=current_app.config["MATERIAL_NAME_HINT"],
     )
 
 
@@ -53,6 +61,10 @@ def create_material():
 
     if not code or not name:
         flash("物料编码和名称不能为空", "warning")
+        return redirect(url_for("material.list_material"))
+
+    if not validate_material_name(name, current_app.config["MATERIAL_NAME_PATTERN"]):
+        flash(f"物料名称须符合：{current_app.config['MATERIAL_NAME_HINT']}", "warning")
         return redirect(url_for("material.list_material"))
 
     if db.query_one("SELECT id FROM material WHERE code = %s", (code,)):
@@ -89,7 +101,11 @@ def edit_material(mid: int):
         return redirect(url_for("material.list_material"))
 
     if request.method == "GET":
-        return render_template("material_edit.html", row=row)
+        return render_template(
+            "material_edit.html", row=row,
+            name_pattern=current_app.config["MATERIAL_NAME_PATTERN"],
+            name_hint=current_app.config["MATERIAL_NAME_HINT"],
+        )
 
     code = (request.form.get("code") or "").strip()
     name = (request.form.get("name") or "").strip()
@@ -102,6 +118,8 @@ def edit_material(mid: int):
     error = None
     if not code or not name:
         error = "物料编码和名称不能为空"
+    elif not validate_material_name(name, current_app.config["MATERIAL_NAME_PATTERN"]):
+        error = f"物料名称须符合：{current_app.config['MATERIAL_NAME_HINT']}"
     elif category not in {"yarn", "fabric", "finished"}:
         error = "物料类别不合法"
     try:
@@ -113,14 +131,22 @@ def edit_material(mid: int):
 
     if error:
         flash(error, "warning")
-        return render_template("material_edit.html", row={**row, **request.form}), 400
+        return render_template(
+            "material_edit.html", row={**row, **request.form},
+            name_pattern=current_app.config["MATERIAL_NAME_PATTERN"],
+            name_hint=current_app.config["MATERIAL_NAME_HINT"],
+        ), 400
 
     duplicate = db.query_one(
         "SELECT id FROM material WHERE code = %s AND id <> %s", (code, mid)
     )
     if duplicate:
         flash(f"物料编码 {code} 已存在", "warning")
-        return render_template("material_edit.html", row={**row, **request.form}), 400
+        return render_template(
+            "material_edit.html", row={**row, **request.form},
+            name_pattern=current_app.config["MATERIAL_NAME_PATTERN"],
+            name_hint=current_app.config["MATERIAL_NAME_HINT"],
+        ), 400
 
     db.execute(
         "UPDATE material SET code = %s, name = %s, category = %s, spec = %s, "

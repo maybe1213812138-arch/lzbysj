@@ -21,7 +21,8 @@
   <h2>新增物料</h2>
   <form method="post" action="{{ url_for('material.create_material') }}" class="form-row">
     <input type="text" name="code" placeholder="物料编码，如 YL-003" required>
-    <input type="text" name="name" placeholder="物料名称" required>
+    <input type="text" name="name" placeholder="{{ name_hint }}" required maxlength="100"
+           pattern="{{ name_pattern }}" title="{{ name_hint }}">
     <select name="category">
       <option value="yarn">纱线</option>
       <option value="fabric">坯布</option>

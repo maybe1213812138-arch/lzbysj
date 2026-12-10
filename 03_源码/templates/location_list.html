@@ -20,8 +20,8 @@
 <div class="card">
   <h2>新增库位</h2>
   <form method="post" action="{{ url_for('location.create_location') }}" class="form-row">
-    <input type="text" name="code" placeholder="如 A-01-01" required maxlength="30"
-           pattern="[A-Za-z]-[0-9]{2}-[0-9]{2}" title="格式：区域-排-位，如 A-01-01"
+    <input type="text" name="code" placeholder="如 {{ code_hint }}" required maxlength="30"
+           pattern="{{ code_pattern }}" title="格式：{{ code_hint }}"
            oninput="this.value=this.value.toUpperCase()">
     <input type="text" name="name" placeholder="库位名称" required maxlength="50">
     <input type="text" name="area" placeholder="所属区域，如 A区" maxlength="50">

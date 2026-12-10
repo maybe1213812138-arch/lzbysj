@@ -8,17 +8,19 @@
 from decimal import Decimal, InvalidOperation
 import re
 
-from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
 
 import db
 from auth import login_required, role_required
 
 bp = Blueprint("location", __name__, url_prefix="/location")
 
-LOCATION_CODE_PATTERN = re.compile(r"^[A-Z]-\d{2}-\d{2}$")
+DEFAULT_LOCATION_CODE_PATTERN = r"^(?:[A-Z]-\d{2}-\d{2}|WH\d{2}-[A-Z]\d{2}-\d{2})$"
+DEFAULT_LOCATION_CODE_HINT = "A-01-01或WH01-A01-01"
 
 
-def parse_location_form(form):
+def parse_location_form(form, pattern=DEFAULT_LOCATION_CODE_PATTERN,
+                        hint=DEFAULT_LOCATION_CODE_HINT):
     """读取并校验库位表单，返回（规范化字段，错误信息）。"""
     data = {
         "code": (form.get("code") or "").strip().upper(),
@@ -30,8 +32,8 @@ def parse_location_form(form):
 
     if not data["code"] or not data["name"]:
         return None, "库位编码和名称不能为空"
-    if not LOCATION_CODE_PATTERN.fullmatch(data["code"]):
-        return None, "库位编码须采用三段式，例如 A-01-01"
+    if not re.fullmatch(pattern, data["code"]):
+        return None, f"库位编码须符合三段式规则：{hint}"
     if len(data["name"]) > 50 or len(data["area"]) > 50 or len(data["remark"]) > 255:
         return None, "库位名称、区域或备注超出长度限制"
 
@@ -85,7 +87,9 @@ def list_location():
         "WHERE area IS NOT NULL AND area <> '' ORDER BY area"
     )
     return render_template(
-        "location_list.html", rows=rows, areas=areas, kw=keyword, area=area
+        "location_list.html", rows=rows, areas=areas, kw=keyword, area=area,
+        code_pattern=current_app.config["LOCATION_CODE_PATTERN"],
+        code_hint=current_app.config["LOCATION_CODE_HINT"],
     )
 
 
@@ -94,7 +98,11 @@ def list_location():
 @role_required("admin", "keeper")
 def create_location():
     """新增库位，编码唯一且必须符合三段式规则。"""
-    data, error = parse_location_form(request.form)
+    data, error = parse_location_form(
+        request.form,
+        current_app.config["LOCATION_CODE_PATTERN"],
+        current_app.config["LOCATION_CODE_HINT"],
+    )
     if error:
         flash(error, "warning")
         return redirect(url_for("location.list_location"))
@@ -130,12 +138,24 @@ def edit_location(lid: int):
         return redirect(url_for("location.list_location"))
 
     if request.method == "GET":
-        return render_template("location_edit.html", row=row)
+        return render_template(
+            "location_edit.html", row=row,
+            code_pattern=current_app.config["LOCATION_CODE_PATTERN"],
+            code_hint=current_app.config["LOCATION_CODE_HINT"],
+        )
 
-    data, error = parse_location_form(request.form)
+    data, error = parse_location_form(
+        request.form,
+        current_app.config["LOCATION_CODE_PATTERN"],
+        current_app.config["LOCATION_CODE_HINT"],
+    )
     if error:
         flash(error, "warning")
-        return render_template("location_edit.html", row={**row, **request.form}), 400
+        return render_template(
+            "location_edit.html", row={**row, **request.form},
+            code_pattern=current_app.config["LOCATION_CODE_PATTERN"],
+            code_hint=current_app.config["LOCATION_CODE_HINT"],
+        ), 400
 
     duplicate = db.query_one(
         "SELECT id FROM warehouse_location WHERE code = %s AND id <> %s",
@@ -143,7 +163,11 @@ def edit_location(lid: int):
     )
     if duplicate:
         flash(f"库位编码 {data['code']} 已存在", "warning")
-        return render_template("location_edit.html", row={**row, **request.form}), 400
+        return render_template(
+            "location_edit.html", row={**row, **request.form},
+            code_pattern=current_app.config["LOCATION_CODE_PATTERN"],
+            code_hint=current_app.config["LOCATION_CODE_HINT"],
+        ), 400
 
     db.execute(
         "UPDATE warehouse_location "

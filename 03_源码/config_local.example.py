@@ -16,5 +16,11 @@ class LocalConfig:
     MYSQL_PASSWORD = "你的 MySQL root 口令"
     MYSQL_DB = "textile_wms"
 
+    # 基础数据校验规则（可选：按企业实际规范覆盖）
+    LOCATION_CODE_PATTERN = r"^(?:[A-Z]-\d{2}-\d{2}|WH\d{2}-[A-Z]\d{2}-\d{2})$"
+    LOCATION_CODE_HINT = "A-01-01或WH01-A01-01"
+    MATERIAL_NAME_PATTERN = r"^[^·\s]+·[^·\s]+·[^·\s]+$"
+    MATERIAL_NAME_HINT = "品类·规格·颜色，例如纱线·JC40S·本白"
+
     # 分页每页条数
     PAGE_SIZE = 10

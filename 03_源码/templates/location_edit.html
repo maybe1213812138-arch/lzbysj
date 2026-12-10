@@ -6,7 +6,7 @@
   <form method="post" action="{{ url_for('location.edit_location', lid=row.id) }}" class="form-row">
     <label>库位编码
       <input type="text" name="code" value="{{ row.code }}" required maxlength="30"
-             pattern="[A-Za-z]-[0-9]{2}-[0-9]{2}" title="格式：区域-排-位，如 A-01-01"
+             pattern="{{ code_pattern }}" title="格式：{{ code_hint }}"
              oninput="this.value=this.value.toUpperCase()">
     </label>
     <label>库位名称
@@ -24,7 +24,7 @@
     <button type="submit" class="btn">保存修改</button>
     <a href="{{ url_for('location.list_location') }}" class="btn btn-gray">返回</a>
   </form>
-  <p style="margin:14px 0 0;color:#718096;font-size:13px;">编码规则：区域字母-两位排号-两位位号，例如A-01-01。</p>
+  <p style="margin:14px 0 0;color:#718096;font-size:13px;">编码规则：{{ code_hint }}，三段之间使用半角连字符。</p>
 </div>
 
 {% endblock %}

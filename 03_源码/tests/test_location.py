@@ -80,7 +80,7 @@ def client(fake_db):
         yield c
 
 
-@pytest.mark.parametrize("code", ["A-01-01", "b-12-03"])
+@pytest.mark.parametrize("code", ["A-01-01", "b-12-03", "wh01-a01-01", "WH01-B12-03"])
 def test_parse_location_form_accepts_three_part_code(code):
     data, error = lb.parse_location_form({"code": code, "name": "测试库位", "capacity": "20.50"})
     assert error is None

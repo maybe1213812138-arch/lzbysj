@@ -14,7 +14,7 @@ import blueprints.material_bp as mb
 class FakeDB:
     def __init__(self):
         self.rows = {
-            1: {"id": 1, "code": "Y001", "name": "精梳棉纱", "category": "yarn",
+            1: {"id": 1, "code": "Y001", "name": "纱线·JC40S·本白", "category": "yarn",
                 "spec": "JC40S", "unit": "kg", "safety_stock": Decimal("100.00"),
                 "batch_managed": 1, "status": 1, "remark": "原备注"},
             2: {"id": 2, "code": "Y002", "name": "涤棉纱", "category": "yarn",
@@ -70,7 +70,7 @@ def client(fake_db):
 
 
 def valid_form(**overrides):
-    data = {"code": "Y001", "name": "精梳棉纱40支", "category": "yarn",
+    data = {"code": "Y001", "name": "纱线·JC40S·漂白", "category": "yarn",
             "spec": "JC40S·本白", "unit": "kg", "safety_stock": "120.50",
             "remark": "已修订"}
     data.update(overrides)
@@ -83,7 +83,7 @@ def test_edit_page_renders_existing_material(client):
     html = response.get_data(as_text=True)
     assert "编辑物料" in html
     assert 'value="Y001"' in html
-    assert 'value="精梳棉纱"' in html
+    assert 'value="纱线·JC40S·本白"' in html
 
 
 def test_edit_material_updates_and_logs(client, fake_db):
@@ -91,7 +91,7 @@ def test_edit_material_updates_and_logs(client, fake_db):
     assert response.status_code == 302
     assert fake_db.committed
     update = next(item for item in fake_db.writes if "UPDATE material" in item[0])
-    assert update[1] == ("Y001", "精梳棉纱40支", "yarn", "JC40S·本白", "kg",
+    assert update[1] == ("Y001", "纱线·JC40S·漂白", "yarn", "JC40S·本白", "kg",
                          "120.5", "已修订", 1)
     assert any("operation_log" in sql for sql, _ in fake_db.writes)
 
