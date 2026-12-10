@@ -25,6 +25,7 @@ def create_app():
     from blueprints.transfer_bp import bp as transfer_bp
     from blueprints.qc_bp import bp as qc_bp
     from blueprints.stocktake_bp import bp as stocktake_bp
+    from blueprints.user_bp import bp as user_bp
     from blueprints.inventory_bp import bp as inventory_bp
     from blueprints.reports_bp import bp as reports_bp
 
@@ -36,6 +37,7 @@ def create_app():
     app.register_blueprint(transfer_bp)
     app.register_blueprint(qc_bp)
     app.register_blueprint(stocktake_bp)
+    app.register_blueprint(user_bp)
     app.register_blueprint(inventory_bp)
     app.register_blueprint(reports_bp)
 
