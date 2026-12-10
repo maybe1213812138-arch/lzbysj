@@ -48,7 +48,7 @@
         <th style="width:60px;">单位</th>
         <th style="width:100px;">安全库存</th>
         <th style="width:60px;">状态</th>
-        <th style="width:90px;">操作</th>
+        <th style="width:150px;">操作</th>
       </tr>
     </thead>
     <tbody>
@@ -74,11 +74,14 @@
         </td>
         <td>
           {% if session.get('role') in ['admin', 'keeper'] %}
-          <form method="post" action="{{ url_for('material.toggle_material', mid=r.id) }}" style="margin:0;">
-            <button type="submit" class="btn btn-sm btn-gray">
-              {{ '停用' if r.status == 1 else '启用' }}
-            </button>
-          </form>
+          <div class="form-row" style="gap:6px;flex-wrap:nowrap;">
+            <a class="btn btn-sm" href="{{ url_for('material.edit_material', mid=r.id) }}">编辑</a>
+            <form method="post" action="{{ url_for('material.toggle_material', mid=r.id) }}" style="margin:0;">
+              <button type="submit" class="btn btn-sm btn-gray">
+                {{ '停用' if r.status == 1 else '启用' }}
+              </button>
+            </form>
+          </div>
           {% else %}—{% endif %}
         </td>
       </tr>

@@ -5,6 +5,7 @@
 """
 
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash
+from decimal import Decimal, InvalidOperation
 
 import db
 from auth import login_required, role_required
@@ -70,6 +71,70 @@ def create_material():
     )
     db.commit()
     flash("物料新增成功", "success")
+    return redirect(url_for("material.list_material"))
+
+
+@bp.route("/<int:mid>/edit", methods=["GET", "POST"])
+@login_required
+@role_required("admin", "keeper")
+def edit_material(mid: int):
+    """编辑物料基础资料；启停仍由独立操作完成，保留历史单据关联。"""
+    row = db.query_one(
+        "SELECT id, code, name, category, spec, unit, safety_stock, "
+        "batch_managed, status, remark FROM material WHERE id = %s",
+        (mid,),
+    )
+    if not row:
+        flash("物料不存在", "danger")
+        return redirect(url_for("material.list_material"))
+
+    if request.method == "GET":
+        return render_template("material_edit.html", row=row)
+
+    code = (request.form.get("code") or "").strip()
+    name = (request.form.get("name") or "").strip()
+    category = request.form.get("category") or "yarn"
+    spec = (request.form.get("spec") or "").strip()
+    unit = (request.form.get("unit") or "kg").strip()
+    safety_stock = (request.form.get("safety_stock") or "0").strip()
+    remark = (request.form.get("remark") or "").strip()
+
+    error = None
+    if not code or not name:
+        error = "物料编码和名称不能为空"
+    elif category not in {"yarn", "fabric", "finished"}:
+        error = "物料类别不合法"
+    try:
+        safety_value = Decimal(safety_stock)
+        if not safety_value.is_finite() or safety_value < 0:
+            error = "安全库存必须是非负数字"
+    except InvalidOperation:
+        error = "安全库存必须是非负数字"
+
+    if error:
+        flash(error, "warning")
+        return render_template("material_edit.html", row={**row, **request.form}), 400
+
+    duplicate = db.query_one(
+        "SELECT id FROM material WHERE code = %s AND id <> %s", (code, mid)
+    )
+    if duplicate:
+        flash(f"物料编码 {code} 已存在", "warning")
+        return render_template("material_edit.html", row={**row, **request.form}), 400
+
+    db.execute(
+        "UPDATE material SET code = %s, name = %s, category = %s, spec = %s, "
+        "unit = %s, safety_stock = %s, remark = %s WHERE id = %s",
+        (code, name, category, spec, unit, format(safety_value.normalize(), "f"),
+         remark or None, mid),
+    )
+    db.execute(
+        "INSERT INTO operation_log (user_id, module, action, target, ip) "
+        "VALUES (%s,'material','update',%s,%s)",
+        (session["user_id"], str(mid), request.remote_addr),
+    )
+    db.commit()
+    flash("物料资料已更新", "success")
     return redirect(url_for("material.list_material"))
 
 
