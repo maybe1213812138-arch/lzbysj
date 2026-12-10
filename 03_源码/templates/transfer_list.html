@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card">
+  <h2>调拨单列表</h2>
+  <form method="get" action="{{ url_for('transfer.list_transfer') }}" class="form-row" style="margin-bottom:14px;">
+    <select name="status">
+      <option value="">全部状态</option>
+      <option value="draft" {% if status == 'draft' %}selected{% endif %}>草稿</option>
+      <option value="approved" {% if status == 'approved' %}selected{% endif %}>已审核</option>
+      <option value="cancelled" {% if status == 'cancelled' %}selected{% endif %}>作废</option>
+    </select>
+    <button type="submit" class="btn">筛选</button>
+    {% if session.get('role') in ['admin', 'keeper'] %}
+    <a href="{{ url_for('transfer.create_transfer') }}" class="btn">+ 新建调拨单</a>
+    {% endif %}
+  </form>
+
+  <table>
+    <thead>
+      <tr>
+        <th>单据号</th>
+        <th>调出库位</th>
+        <th>调入库位</th>
+        <th>明细</th>
+        <th>状态</th>
+        <th>经办人</th>
+        <th>创建时间</th>
+        <th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for o in rows %}
+      <tr>
+        <td>{{ o.order_no }}</td>
+        <td>{{ o.from_code }}</td>
+        <td>{{ o.to_code }}</td>
+        <td style="font-size:12px;color:#555;">
+          {% for it in item_map.get(o.id, []) %}
+          {{ it.name }} × {{ it.qty }}{{ it.unit }}
+          {% if it.batch_no %}（批次 {{ it.batch_no }}）{% endif %}<br>
+          {% endfor %}
+        </td>
+        <td>
+          {% if o.status == 'draft' %}<span class="badge badge-draft">草稿</span>
+          {% elif o.status == 'approved' %}<span class="badge badge-ok">已审核</span>
+          {% else %}<span class="badge badge-no">作废</span>{% endif %}
+        </td>
+        <td>{{ o.keeper_name or '-' }}</td>
+        <td>{{ o.created_at }}</td>
+        <td>
+          {% if o.status == 'draft' and session.get('role') in ['admin', 'keeper'] %}
+          <form method="post" action="{{ url_for('transfer.approve_transfer', order_id=o.id) }}" style="margin:0;">
+            <button type="submit" class="btn btn-sm" onclick="return confirm('审核后将完成库位移转，确认？')">审核</button>
+          </form>
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" style="text-align:center;color:#888;">暂无调拨单</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}

@@ -22,6 +22,7 @@ def create_app():
     from blueprints.location_bp import bp as location_bp
     from blueprints.inbound_bp import bp as inbound_bp
     from blueprints.outbound_bp import bp as outbound_bp
+    from blueprints.transfer_bp import bp as transfer_bp
     from blueprints.inventory_bp import bp as inventory_bp
     from blueprints.reports_bp import bp as reports_bp
 
@@ -30,6 +31,7 @@ def create_app():
     app.register_blueprint(location_bp)
     app.register_blueprint(inbound_bp)
     app.register_blueprint(outbound_bp)
+    app.register_blueprint(transfer_bp)
     app.register_blueprint(inventory_bp)
     app.register_blueprint(reports_bp)
 

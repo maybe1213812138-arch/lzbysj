@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card">
+  <h2>新建调拨单（草稿）</h2>
+  <form method="post" action="{{ url_for('transfer.create_transfer') }}">
+    <div class="form-row" style="margin-bottom:16px;">
+      <div>
+        <label style="font-size:13px;">调出库存条目</label><br>
+        <select name="inventory_id" required style="min-width:460px;">
+          <option value="">请选择物料 / 调出库位 / 批次</option>
+          {% for s in stocks %}
+          <option value="{{ s.id }}">
+            {{ s.code }} - {{ s.name }} ｜ {{ s.loc_code }}
+            {% if s.batch_no %}｜ 批次 {{ s.batch_no }}{% endif %}
+            ｜ 现存 {{ s.qty }}{{ s.unit }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label style="font-size:13px;">调入库位</label><br>
+        <select name="to_location_id" required>
+          <option value="">请选择可用库位</option>
+          {% for l in locations %}
+          <option value="{{ l.id }}">{{ l.code }} - {{ l.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label style="font-size:13px;">调拨数量</label><br>
+        <input type="number" name="qty" min="0.001" max="10000" step="0.001" required style="width:130px;">
+      </div>
+      <div>
+        <label style="font-size:13px;">备注</label><br>
+        <input type="text" name="remark" maxlength="255" placeholder="可空">
+      </div>
+    </div>
+    <button type="submit" class="btn">保存草稿</button>
+    <a href="{{ url_for('transfer.list_transfer') }}" class="btn btn-gray">返回列表</a>
+  </form>
+  <p style="font-size:12px;color:#888;margin-top:14px;">
+    草稿不改变库存。审核时锁定调出库存，校验余量和调入库位状态，并在同一事务内完成调出扣减与调入增加。
+  </p>
+</div>
+
+{% endblock %}
