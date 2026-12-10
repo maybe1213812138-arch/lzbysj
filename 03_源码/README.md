@@ -1,6 +1,6 @@
 # 纺织企业仓储管理系统
 
-课题：纺织企业仓储管理系统设计与实现  
+课题：纺织企业仓储管理系统设计与实现
 技术栈：Flask3、Jinja2、MySQL8.0、PyMySQL原生SQL、pytest、Waitress。
 
 ## 一、已实现功能
@@ -33,7 +33,7 @@
 ├── blueprints/              # 各业务蓝图
 ├── templates/               # Jinja2页面
 ├── tests/                   # 单元测试，使用假库，不修改真实数据
-├── scripts/                 # 种子数据、压测与账号脚本
+├── scripts/                 # 种子数据、压测、真实MySQL验收与账号脚本
 ├── deploy/nginx.conf.example
 └── docs/                    # 流程图、部署架构、接口与部署说明
 ```
@@ -77,7 +77,19 @@ python -m pip install -r requirements-dev.txt
 python -m pytest tests -q
 ```
 
-当前全量测试119条，覆盖出入库事务、负库存、库位与物料校验、调拨库存守恒、盘点快照、质检权限、用户保护、报表和生产入口。测试使用内存假库，不连接或修改真实MySQL。
+当前全量测试124条，覆盖出入库事务、负库存、库位与物料校验、库存库位筛选、出入库流水组合筛选、调拨库存守恒、盘点快照、质检权限、用户保护、报表和生产入口。单元与路由测试使用内存假库，不连接或修改真实MySQL。
+
+真实MySQL验收脚本会重建独立验收库并逐条回填`02_数据库/测试记录_30条.csv`，严禁指向业务库。数据库口令只从环境变量读取：
+
+```powershell
+$env:TEXTILE_ACCEPTANCE_HOST='127.0.0.1'
+$env:TEXTILE_ACCEPTANCE_PORT='3306'
+$env:TEXTILE_ACCEPTANCE_USER='root'
+$env:TEXTILE_ACCEPTANCE_PASSWORD='本机验收账号口令'
+python scripts/mysql_acceptance.py --recreate
+```
+
+脚本仅接受`textile_wms_acceptance`或其小写后缀作为库名。2026-12-10已在独立MySQL8.0实例完成30/30条真实验收，覆盖库存查询、预警、出入库审核与回滚、权限、批次追溯及编码唯一性。
 
 真实启动验收：Waitress启动后访问`http://127.0.0.1:8000/login`，HTTP200且显示登录页即表示应用进程正常；业务验收还需MySQL可用。
 
