@@ -4,6 +4,8 @@
 运行：python -m pytest tests/test_reports.py -q
 """
 
+from datetime import date, timedelta
+
 import pytest
 
 import blueprints.reports_bp as rb
@@ -18,6 +20,13 @@ class FakeDB:
     def query_all(self, sql, args=None):
         s = " ".join(sql.split())
         self.calls.append(s)
+        if "WITH RECURSIVE dates" in s:
+            start = date(2026, 12, 4)
+            return [
+                {"stat_date": start + timedelta(days=i),
+                 "in_qty": 100 if i == 6 else 0, "out_qty": 50 if i == 6 else 0}
+                for i in range(7)
+            ]
         if "FROM warehouse_location" in s:
             return [
                 {"code": "WH01-A01-01", "name": "A 区 1 号货架", "area": "A区",
@@ -66,6 +75,16 @@ def test_turnover_and_warning(client):
     html = r.get_data(as_text=True)
     assert "10.5" in html
     assert "warn-row" in html
+
+
+def test_trend_chart_includes_seven_days_and_bar_widths(client):
+    """趋势图保留7个日期，入库100、出库50对应100%与50%条宽。"""
+    response = client.get("/reports/")
+    html = response.get_data(as_text=True)
+    assert "近7日出入库趋势" in html
+    assert "12-04" in html and "12-10" in html
+    assert "width:100.0%" in html
+    assert "width:50.0%" in html
 
 
 def test_export_csv(client):

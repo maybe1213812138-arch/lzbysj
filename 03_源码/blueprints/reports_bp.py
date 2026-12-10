@@ -90,6 +90,35 @@ def _location_rows():
     return rows
 
 
+def _trend_rows():
+    """近7日出入库趋势：无流水的日期也保留为0，便于连续展示。"""
+    rows = db.query_all(
+        "WITH RECURSIVE dates AS ("
+        "SELECT DATE_SUB(CURDATE(), INTERVAL 6 DAY) AS stat_date "
+        "UNION ALL SELECT DATE_ADD(stat_date, INTERVAL 1 DAY) FROM dates "
+        "WHERE stat_date < CURDATE()) "
+        "SELECT d.stat_date, IFNULL(inb.q, 0) AS in_qty, IFNULL(outb.q, 0) AS out_qty "
+        "FROM dates d "
+        "LEFT JOIN (SELECT DATE(o.approve_time) AS day, SUM(i.qty) AS q "
+        "FROM inbound_item i JOIN inbound_order o ON o.id = i.order_id "
+        "WHERE o.status = 'approved' GROUP BY DATE(o.approve_time)) inb "
+        "ON inb.day = d.stat_date "
+        "LEFT JOIN (SELECT DATE(o.approve_time) AS day, SUM(i.qty) AS q "
+        "FROM outbound_item i JOIN outbound_order o ON o.id = i.order_id "
+        "WHERE o.status = 'approved' GROUP BY DATE(o.approve_time)) outb "
+        "ON outb.day = d.stat_date ORDER BY d.stat_date"
+    )
+    for row in rows:
+        row["in_qty"] = float(row["in_qty"] or 0)
+        row["out_qty"] = float(row["out_qty"] or 0)
+        row["date_label"] = row["stat_date"].strftime("%m-%d")
+    max_qty = max([1.0] + [max(r["in_qty"], r["out_qty"]) for r in rows])
+    for row in rows:
+        row["in_pct"] = round(row["in_qty"] / max_qty * 100, 1)
+        row["out_pct"] = round(row["out_qty"] / max_qty * 100, 1)
+    return rows
+
+
 def _totals(rows, loc_rows):
     """顶部概览：物料数、库存总量、区间出入库合计、预警数、平均周转率。"""
     total_in = sum(float(r["in_qty"] or 0) for r in rows)
@@ -120,6 +149,7 @@ def index():
     return render_template(
         "reports.html", stock=stock, locs=locs, turnover_rows=turnover_rows,
         totals=_totals(stock, locs), start=start, end=end,
+        trend=_trend_rows(),
     )
 
 
