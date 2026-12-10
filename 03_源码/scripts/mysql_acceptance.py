@@ -197,8 +197,8 @@ class Acceptance:
         self.seed_stock(qty=60)
         self.execute("INSERT INTO inventory(material_id,location_id,batch_id,qty) VALUES(1,2,1,40)")
         response = self.client().get("/inventory/?location_id=2")
-        text = self.text(response)
-        assert response.status_code == 200 and "A-01-02" in text and "A-01-01" not in text, "库位参数未生效，仍返回全部库位"
+        detail = self.text(response).rsplit("<tbody>", 1)[1]
+        assert response.status_code == 200 and "A-01-02" in detail and "A-01-01" not in detail, "库位参数未生效，仍返回全部库位"
         return "按location_id=2仅返回A-01-02，行数与inventory直查一致"
 
     def case_03(self):
@@ -218,7 +218,7 @@ class Acceptance:
         self.execute("INSERT INTO batch(id,material_id,batch_no,supplier,in_date,qc_status) VALUES(2,2,'B002','验收供应商',CURDATE(),'qualified')")
         self.execute("INSERT INTO inventory(material_id,location_id,batch_id,qty) VALUES(2,1,2,20)")
         response = self.client().get("/inventory/?kw=漂白")
-        detail = self.text(response).split("库存明细", 1)[1]
+        detail = self.text(response).rsplit("<tbody>", 1)[1]
         assert "YL-002" in detail and "本白" not in detail
         return "名称关键字“漂白”仅命中YL-002，可与其他颜色区分"
 

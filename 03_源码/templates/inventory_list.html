@@ -60,6 +60,12 @@
   <h2>库存明细（物料 + 库位 + 批次）</h2>
   <form method="get" action="{{ url_for('inventory.list_inventory') }}" class="form-row" style="margin-bottom:14px;">
     <input type="text" name="kw" value="{{ kw }}" placeholder="物料编码 / 名称">
+    <select name="location_id">
+      <option value="">全部库位</option>
+      {% for location in locations %}
+      <option value="{{ location.id }}" {% if location_id == location.id %}selected{% endif %}>{{ location.code }}·{{ location.name }}</option>
+      {% endfor %}
+    </select>
     <button type="submit" class="btn">查询</button>
     <a href="{{ url_for('inventory.list_inventory') }}" class="btn btn-gray">重置</a>
   </form>

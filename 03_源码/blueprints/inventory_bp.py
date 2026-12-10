@@ -19,6 +19,7 @@ def list_inventory():
     同时给出"按物料汇总"与"安全库存预警"两块数据。
     """
     keyword = (request.args.get("kw") or "").strip()
+    location_id = request.args.get("location_id", type=int)
 
     sql = (
         "SELECT m.code, m.name, m.unit, l.code AS loc_code, l.area, "
@@ -28,13 +29,22 @@ def list_inventory():
         "JOIN warehouse_location l ON l.id = inv.location_id "
         "LEFT JOIN batch b ON b.id = inv.batch_id "
     )
+    conditions = []
     args = []
     if keyword:
-        sql += "WHERE m.code LIKE %s OR m.name LIKE %s "
+        conditions.append("(m.code LIKE %s OR m.name LIKE %s)")
         args += [f"%{keyword}%", f"%{keyword}%"]
+    if location_id is not None:
+        conditions.append("inv.location_id = %s")
+        args.append(location_id)
+    if conditions:
+        sql += "WHERE " + " AND ".join(conditions) + " "
     sql += "ORDER BY m.code, l.code, b.batch_no"
 
     rows = db.query_all(sql, tuple(args))
+    locations = db.query_all(
+        "SELECT id, code, name FROM warehouse_location WHERE status = 1 ORDER BY code"
+    )
 
     # 按物料汇总 + 安全库存预警：低于安全库存的物料标红
     summary = db.query_all(
@@ -53,6 +63,7 @@ def list_inventory():
     return render_template(
         "inventory_list.html",
         rows=rows, summary=summary, warnings=warnings, kw=keyword,
+        locations=locations, location_id=location_id,
     )
 
 
