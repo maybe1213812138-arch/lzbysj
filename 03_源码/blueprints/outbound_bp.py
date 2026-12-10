@@ -117,6 +117,9 @@ def create_outbound():
     except ValueError:
         flash("出库数量必须是大于 0 的数字", "warning")
         return redirect(url_for("outbound.create_outbound"))
+    if qty_val > MAX_ITEM_QTY:
+        flash(f"单笔出库数量不得超过 {MAX_ITEM_QTY:g}", "warning")
+        return redirect(url_for("outbound.create_outbound"))
 
     # 把库存行反解成 物料+库位+批次 三元组，明细表按三元组存
     try:

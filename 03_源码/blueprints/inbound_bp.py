@@ -102,6 +102,9 @@ def create_inbound():
     except ValueError:
         flash("数量必须是大于 0 的数字", "warning")
         return redirect(url_for("inbound.create_inbound"))
+    if qty_val > MAX_ITEM_QTY:
+        flash(f"单笔入库数量不得超过 {MAX_ITEM_QTY:g}", "warning")
+        return redirect(url_for("inbound.create_inbound"))
 
     try:
         order_id = db.execute(

@@ -196,3 +196,17 @@ def test_create_writes_draft_order(client, patch_db):
     assert fake.executed("INSERT INTO outbound_order")
     assert fake.executed("INSERT INTO outbound_item")
     assert not fake.executed("UPDATE inventory")
+
+
+def test_create_rejects_qty_over_limit_before_draft(client, patch_db):
+    """出库草稿创建时即拦截超过10000的数量。"""
+    fake = patch_db(inv_by_id={1: {"id": 1, "material_id": 1, "location_id": 1,
+                                   "batch_id": 5}})
+    response = client.post(
+        "/outbound/create", data={"inventory_id": "1", "qty": "10001"},
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert "10000" in response.get_data(as_text=True)
+    assert not fake.executed("INSERT INTO outbound_order")
+    assert not fake.executed("INSERT INTO outbound_item")

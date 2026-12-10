@@ -96,3 +96,15 @@ def test_inbound_rejects_qty_over_limit(client, install):
     client.post("/inbound/approve/1")
     assert fake.rolled_back
     assert not fake.touched_inventory
+
+
+def test_create_rejects_qty_over_limit_before_draft(client, install):
+    """创建草稿即拦截超限数量，不写入单头或明细。"""
+    fake = install(items=[])
+    response = client.post("/inbound/create", data={
+        "material_id": "1", "location_id": "1", "batch_no": "B003", "qty": "10001",
+    }, follow_redirects=True)
+    assert response.status_code == 200
+    assert "10000" in response.get_data(as_text=True)
+    assert not any("INSERT INTO inbound_order" in sql for sql in fake.writes)
+    assert not any("INSERT INTO inbound_item" in sql for sql in fake.writes)
