@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>盘点单列表</h2>
+  <form method="get" action="{{ url_for('stocktake.list_stocktake') }}" class="form-row" style="margin-bottom:14px;">
+    <select name="status">
+      <option value="">全部状态</option>
+      <option value="draft" {% if status == 'draft' %}selected{% endif %}>草稿</option>
+      <option value="approved" {% if status == 'approved' %}selected{% endif %}>已审核</option>
+      <option value="cancelled" {% if status == 'cancelled' %}selected{% endif %}>作废</option>
+    </select>
+    <button type="submit" class="btn">筛选</button>
+    {% if session.get('role') in ['admin', 'keeper'] %}
+    <a href="{{ url_for('stocktake.create_stocktake') }}" class="btn">+ 新建盘点单</a>
+    {% endif %}
+  </form>
+  <table>
+    <thead><tr><th>单据号</th><th>盘点库位</th><th>明细数</th><th>差异合计</th><th>状态</th><th>盘点人</th><th>创建时间</th><th style="width:170px;">操作</th></tr></thead>
+    <tbody>
+      {% for o in rows %}
+      <tr>
+        <td>{{ o.order_no }}</td><td>{{ o.location_code }}</td><td>{{ o.item_count }}</td>
+        <td>{% if o.total_diff > 0 %}+{% endif %}{{ o.total_diff }}</td>
+        <td>
+          {% if o.status == 'draft' %}<span class="badge badge-draft">草稿</span>
+          {% elif o.status == 'approved' %}<span class="badge badge-ok">已审核</span>
+          {% else %}<span class="badge badge-no">作废</span>{% endif %}
+        </td>
+        <td>{{ o.keeper_name or '-' }}</td><td>{{ o.created_at }}</td>
+        <td>
+          {% if o.status == 'draft' and session.get('role') in ['admin', 'keeper'] %}
+          <div class="form-row" style="gap:6px;flex-wrap:nowrap;">
+            <a href="{{ url_for('stocktake.count_stocktake', order_id=o.id) }}" class="btn btn-sm">录入实盘</a>
+            <form method="post" action="{{ url_for('stocktake.approve_stocktake', order_id=o.id) }}" style="margin:0;">
+              <button type="submit" class="btn btn-sm btn-gray" onclick="return confirm('审核后将按实盘数量调整库存，确认？')">审核</button>
+            </form>
+          </div>
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" style="text-align:center;color:#888;">暂无盘点单</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

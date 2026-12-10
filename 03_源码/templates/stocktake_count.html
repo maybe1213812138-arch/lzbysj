@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>录入实盘数量：{{ order.order_no }}</h2>
+  <form method="post" action="{{ url_for('stocktake.count_stocktake', order_id=order.id) }}">
+    <table>
+      <thead><tr><th>物料编码</th><th>物料名称</th><th>批次</th><th>账面数量</th><th>实盘数量</th><th>当前差异</th></tr></thead>
+      <tbody>
+        {% for i in items %}
+        <tr>
+          <td>{{ i.material_code }}</td><td>{{ i.material_name }}</td><td>{{ i.batch_no or '-' }}</td>
+          <td>{{ i.book_qty }}{{ i.unit }}</td>
+          <td><input type="number" name="actual_{{ i.id }}" value="{{ i.actual_qty }}" min="0" max="10000" step="0.001" required></td>
+          <td>{{ i.actual_qty - i.book_qty }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="text-align:center;color:#888;">盘点单没有明细</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div style="margin-top:14px;">
+      <button type="submit" class="btn" {% if not items %}disabled{% endif %}>保存实盘数量</button>
+      <a href="{{ url_for('stocktake.list_stocktake') }}" class="btn btn-gray">返回列表</a>
+    </div>
+  </form>
+  <p style="font-size:12px;color:#888;margin-top:14px;">保存实盘数不会修改库存。审核时系统会复核账面快照；若期间发生新出入库，需重新创建盘点单。</p>
+</div>
+{% endblock %}

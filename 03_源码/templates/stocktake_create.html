@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>新建盘点单</h2>
+  <form method="post" action="{{ url_for('stocktake.create_stocktake') }}" class="form-row">
+    <select name="location_id" required>
+      <option value="">请选择盘点库位</option>
+      {% for l in locations %}
+      <option value="{{ l.id }}">{{ l.code }} - {{ l.name }}</option>
+      {% endfor %}
+    </select>
+    <input type="text" name="remark" maxlength="255" placeholder="备注（可空）">
+    <button type="submit" class="btn">生成账面快照</button>
+    <a href="{{ url_for('stocktake.list_stocktake') }}" class="btn btn-gray">返回列表</a>
+  </form>
+  <p style="font-size:12px;color:#888;margin-top:14px;">系统把该库位当前库存复制为盘点明细，创建草稿不会修改库存。</p>
+</div>
+{% endblock %}
